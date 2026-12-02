@@ -53,7 +53,7 @@
   // Asistente de IA (Workers AI) para los módulos centrales.
   "ai": { "binding": "AI" },
 
-  "vars": {
+  "vars": { "DIWILO_APP": "nutricion", 
     "APP_NAME": "CD Nutrición",
     "DEFAULT_COUNTRY_CODE": "57",
     "SMTP_HOST": "smtp.gmail.com",
