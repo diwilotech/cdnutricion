@@ -23,16 +23,20 @@
       await ready;
       host.innerHTML = '<div class="empty small">Cargando…</div>';
       const d = await App.api('/dashboard'), k = d.kpis, p = d.progress || {};
-      const card = ([icon, label, value, sub]) => `<div class="col-6 col-lg-3"><div class="card kpi h-100"><div class="d-flex justify-content-between align-items-start"><div class="kpi-label">${label}</div><i class="bi ${icon} kpi-icon"></i></div><div class="kpi-value mt-1">${esc(value)}</div><div class="small text-body-secondary mt-1">${esc(sub)}</div></div></div>`;
+      // Tarjeta estándar de Diwilo (DwViz.kpi); sin el kit, la tarjeta simple de antes
+      const card = ([icon, label, value, sub, extra]) => window.DwViz ? window.DwViz.kpi({ titulo: label, valor: value, detalle: sub, icono: icon, ...(extra || {}) })
+        : `<div class="col-6 col-lg-3"><div class="card kpi h-100"><div class="d-flex justify-content-between align-items-start"><div class="kpi-label">${label}</div><i class="bi ${icon} kpi-icon"></i></div><div class="kpi-value mt-1">${esc(value)}</div><div class="small text-body-secondary mt-1">${esc(sub)}</div></div></div>`;
+      const fila = (html) => (window.DwViz ? `<div class="dv-kpis">${html}</div>` : `<div class="row g-3 mb-3">${html}</div>`);
       const empty = (m) => `<div class="empty small">${m}</div>`;
       const person = (x, right, href) => `<a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2" href="${href}" data-go="${href}"><span class="avatar">${esc(App.initials(x))}</span><span class="flex-grow-1 text-truncate">${esc(App.fullName(x))}</span>${right}</a>`;
       host.innerHTML = `
-        <div class="row g-3 mb-3">${[
-          ['bi-people', 'Pacientes activos', k.active_patients, `+${k.new_patients_month} este mes`],
-          ['bi-calendar-check', 'Citas hoy', k.appts_today, `${k.appts_week} en los próximos 7 días`],
-          ['bi-clipboard2-pulse', 'Consultas del mes', k.consultations_month, k.no_show_month ? `${k.no_show_month} inasistencias` : 'Sin inasistencias'],
-          ['bi-graph-down-arrow', 'Peso perdido (total)', p.kg_total ? `${App.fmtNum(p.kg_total)} kg` : '—', p.tracked ? `${p.improving} de ${p.tracked} pacientes bajando` : 'Requiere 2+ consultas'],
-        ].map(card).join('')}</div>
+        ${fila([
+          // Pacientes activos, citas de hoy y consultas del mes ya salen en la figura de arriba: aquí solo lo que suma
+          ['bi-person-plus', 'Pacientes nuevos', k.new_patients_month, 'este mes', { activo: k.new_patients_month > 0 }],
+          ['bi-calendar-week', 'Próximos 7 días', k.appts_week, 'citas agendadas', { activo: k.appts_week > 0 }],
+          ['bi-person-x', 'Inasistencias', k.no_show_month, 'este mes', { tono: k.no_show_month ? 'aviso' : 'ok', activo: k.no_show_month > 0 }],
+          ['bi-graph-down-arrow', 'Peso perdido', p.kg_total ? `${App.fmtNum(p.kg_total)} kg` : '—', p.tracked ? `${p.improving} de ${p.tracked} bajando` : 'Requiere 2+ consultas', { tono: 'ok', activo: !!p.kg_total }],
+        ].map(card).join(''))}
         <div class="row g-3">
           <div class="col-lg-7"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center py-3"><span><i class="bi bi-clock me-2"></i>Agenda de hoy</span><a href="/staff/citas.html" data-go="/staff/citas.html" class="small">Ver agenda</a></div>
             <div class="list-group list-group-flush">${d.todayAppointments.length ? d.todayAppointments.map((a) => `<a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" href="/staff/cuerpo.html?id=${esc(a.patient_id)}"><span class="appt-time">${App.fmtTime(a.starts_at)}</span><span class="avatar">${esc(App.initials(a))}</span><span class="flex-grow-1"><span class="d-block fw-medium">${esc(App.fullName(a))}</span><span class="small text-body-secondary">${App.KIND[a.kind]} · ${a.duration_min} min</span></span>${App.statusBadge(a.status)}</a>`).join('') : empty('<i class="bi bi-cup-hot d-block fs-3 mb-1"></i>No hay citas para hoy')}</div></div></div>
